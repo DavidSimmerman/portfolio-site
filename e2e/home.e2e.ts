@@ -124,6 +124,114 @@ test('mobile menu opens, navigates, and closes', async ({ page }) => {
 	await expect(page.locator('#contact')).toBeInViewport();
 });
 
+test('mobile menu closes when the logo or Back changes the page', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 664 });
+	const overlay = page.locator('.m-overlay');
+	const html = page.locator('html');
+	const burger = page.locator('.burger');
+	const logo = page.locator('nav').getByRole('link', { name: 'David Simmerman' });
+
+	// the logo, from another page
+	await page.goto('/resume');
+	await burger.click();
+	await expect(overlay).toBeVisible();
+	await logo.click();
+	await expect(page).toHaveURL('/');
+	await expect(overlay).toBeHidden();
+	await expect(html).not.toHaveClass(/overflow-hidden/);
+
+	// the logo, already on that page
+	await burger.click();
+	await expect(overlay).toBeVisible();
+	await logo.click();
+	await expect(overlay).toBeHidden();
+
+	// Back to another page
+	await burger.click();
+	await overlay.getByRole('link', { name: 'Resume' }).click();
+	await expect(page).toHaveURL('/resume');
+	await expect(overlay).toBeHidden();
+	await burger.click();
+	await expect(overlay).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL('/');
+	await expect(overlay).toBeHidden();
+	await expect(html).not.toHaveClass(/overflow-hidden/);
+
+	// Back to another section of the same page (SvelteKit doesn't count it as a navigation)
+	await burger.click();
+	await overlay.getByRole('link', { name: 'Contact' }).click();
+	await expect(page).toHaveURL('/#contact');
+	await expect(overlay).toBeHidden();
+	await burger.click();
+	await expect(overlay).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL('/');
+	await expect(overlay).toBeHidden();
+});
+
+test('widening the window past the mobile menu unlocks the page', async ({ page }) => {
+	await page.setViewportSize({ width: 700, height: 900 });
+	await page.goto('/');
+	await page.locator('.burger').click();
+	await expect(page.locator('.m-overlay')).toBeVisible();
+
+	await page.setViewportSize({ width: 900, height: 700 });
+	await expect(page.locator('html')).not.toHaveClass(/overflow-hidden/);
+	await page.mouse.move(450, 350);
+	await page.mouse.wheel(0, 600);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
+test('mobile menu on a short landscape screen: every link can be reached', async ({ page }) => {
+	await page.setViewportSize({ width: 667, height: 375 });
+	await page.goto('/');
+	await page.locator('.burger').click();
+
+	const overlay = page.locator('.m-overlay');
+	const work = overlay.getByRole('link', { name: 'Work' });
+	const resume = overlay.getByRole('link', { name: 'Resume' });
+	const navBottom = await page
+		.locator('nav')
+		.evaluate((el) => Math.floor(el.getBoundingClientRect().bottom));
+
+	// the first link starts clear of the nav (polled: the links rise into place)
+	await expect.poll(async () => (await work.boundingBox())!.y).toBeGreaterThanOrEqual(navBottom);
+
+	// and the list scrolls down to the last one
+	await page.mouse.move(333, 250);
+	await page.mouse.wheel(0, 600);
+	await expect(resume).toBeInViewport({ ratio: 1 });
+	await resume.click();
+	await expect(page).toHaveURL('/resume');
+});
+
+test('mobile menu keeps keyboard focus off the page behind it', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	const burger = page.locator('.burger');
+	await burger.click();
+
+	const overlay = page.locator('.m-overlay');
+	await expect(overlay).toBeVisible();
+	const behind = () =>
+		page.evaluate(() => {
+			const el = document.activeElement;
+			return !!el && el !== document.body && !el.closest('nav, .m-overlay');
+		});
+	for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+	await expect(overlay.getByRole('link', { name: 'Resume' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	expect(await behind()).toBe(false);
+
+	// Escape hands focus back to the button that opened it, and the page is usable again
+	await page.keyboard.press('Escape');
+	await expect(overlay).toBeHidden();
+	await expect(burger).toBeFocused();
+	await page.keyboard.press('Tab');
+	expect(await behind()).toBe(true);
+});
+
 test('work section mobile: pinned scrub, dots indicator, no overlap', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
