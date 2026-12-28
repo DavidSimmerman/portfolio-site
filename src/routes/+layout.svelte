@@ -15,6 +15,7 @@
 	];
 
 	let menuOpen = $state(false);
+	let burger: HTMLButtonElement;
 	let active = $state('');
 
 	// highlight the section currently in the middle band of the viewport. The dot
@@ -48,6 +49,7 @@
 	// drops it — so you land exactly where you were instead of watching the page scroll there.
 	// Links to a section (/#work etc.) keep it, so they still glide.
 	beforeNavigate((nav) => {
+		closeMenu();
 		if (nav.type === 'popstate' || (nav.type === 'link' && !nav.to?.url.hash))
 			document.documentElement.classList.remove('settled');
 	});
@@ -72,6 +74,19 @@
 	function closeMenu() {
 		menuOpen = false;
 		document.documentElement.classList.remove('overflow-hidden');
+	}
+
+	// the menu only exists below md: widening past it (rotating a phone) has to unlock the page too
+	$effect(() => {
+		const wide = window.matchMedia('(min-width: 768px)');
+		wide.addEventListener('change', closeMenu);
+		return () => wide.removeEventListener('change', closeMenu);
+	});
+
+	function onkeydown(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || !menuOpen) return;
+		closeMenu();
+		burger.focus();
 	}
 </script>
 
@@ -103,7 +118,8 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && (menuOpen = false)} />
+<!-- popstate: going back between sections of one page (/#work → /) never reaches beforeNavigate -->
+<svelte:window {onkeydown} onpopstate={closeMenu} />
 
 <div class="grain pointer-events-none fixed inset-0 z-50" aria-hidden="true"></div>
 
@@ -114,7 +130,7 @@
 	<div
 		class="relative flex items-center justify-between px-6 py-3.5 text-[12px] md:justify-center md:gap-9"
 	>
-		<a href="/" class="font-semibold tracking-tight">David Simmerman</a>
+		<a href="/" class="font-semibold tracking-tight" onclick={closeMenu}>David Simmerman</a>
 		{#each navLinks as l}
 			<a
 				href={l.href}
@@ -126,6 +142,7 @@
 		{/each}
 		<a href="/resume" class="cta hidden font-semibold md:inline">Resume</a>
 		<button
+			bind:this={burger}
 			class="burger -mr-2 md:hidden"
 			aria-expanded={menuOpen}
 			aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -140,7 +157,7 @@
 
 {#if menuOpen}
 	<div
-		class="m-overlay fixed inset-0 z-30 flex flex-col justify-center px-8 md:hidden"
+		class="m-overlay fixed inset-0 z-30 flex flex-col overflow-y-auto px-8 md:hidden"
 		transition:fade={{ duration: 180 }}
 	>
 		{#each [...navLinks, { label: 'Resume', href: '/resume' }] as l, i}
@@ -151,7 +168,10 @@
 	</div>
 {/if}
 
-{@render children()}
+<!-- inert: Tab and screen readers stay out of the page while the menu covers it -->
+<div class="contents" inert={menuOpen}>
+	{@render children()}
+</div>
 
 <style>
 	.nav-link {
@@ -245,6 +265,17 @@
 		background: color-mix(in srgb, var(--bg) 88%, transparent);
 		backdrop-filter: blur(24px);
 		-webkit-backdrop-filter: blur(24px);
+		/* the nav sits on top of the overlay: start, and scroll focused links, below it */
+		padding-top: var(--nav-h);
+		scroll-padding-top: var(--nav-h);
+	}
+	/* centered while the links fit; on a short screen the margins drop to 0 and the list
+	   scrolls from the top (justify-content: center would push the first links out of reach) */
+	.m-link:first-child {
+		margin-top: auto;
+	}
+	.m-link:last-child {
+		margin-bottom: auto;
 	}
 	.m-link {
 		padding: 0.55rem 0;
