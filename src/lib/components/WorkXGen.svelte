@@ -140,7 +140,8 @@
 		</svg>
 
 		<div class="panel dock-left relative w-full p-6 md:p-12">
-			<div class="grid gap-5 md:grid-cols-[1.1fr_1.6fr] md:gap-10">
+			<!-- phones: tighter gaps and titles pay for the height of the dates line -->
+			<div class="grid gap-3 md:grid-cols-[1.1fr_1.6fr] md:gap-10">
 				<!-- left: company + role rail -->
 				<div>
 					<h3
@@ -153,7 +154,7 @@
 						Composable AI for e-commerce. Acquired by Zoovu in May 2026.
 					</p>
 					<!-- mobile: the rail collapses to tappable dots + the same progress line -->
-					<div class="dots mt-3 md:hidden">
+					<div class="dots mt-1 md:hidden">
 						{#each [...roles.map((r) => r.title), 'In production for'] as t, i}
 							<button
 								class="dot-btn"
@@ -197,7 +198,7 @@
 							<div class="slide-card" class:active={i === active}>
 								<div class="flex items-baseline justify-between gap-4">
 									<h4
-										class="silver text-[clamp(1.2rem,2.4vw,1.8rem)] font-semibold tracking-[-0.02em]"
+										class="silver text-[clamp(1.2rem,2.4vw,1.8rem)] font-semibold tracking-[-0.02em] max-md:leading-tight"
 									>
 										{r.title}
 									</h4>
@@ -205,6 +206,10 @@
 										{i + 1} / {steps}
 									</span>
 								</div>
+								<!-- phones: the rail that carries the dates is hidden -->
+								<p class="mt-0.5 text-[13px] leading-[1.3] text-[color:var(--text-3)] md:hidden">
+									{r.dates}
+								</p>
 								<p class="mt-2 text-[15px] text-[color:var(--text-3)]">{r.blurb}</p>
 								<div class="mt-4 flex flex-col gap-2.5 md:mt-6 md:gap-3">
 									{#each r.points as p, j}
@@ -227,7 +232,7 @@
 						<div class="slide-card brands-card md:hidden" class:active={active === roles.length}>
 							<div class="flex items-baseline justify-between gap-4">
 								<h4
-									class="silver text-[clamp(1.2rem,2.4vw,1.8rem)] font-semibold tracking-[-0.02em]"
+									class="silver text-[clamp(1.2rem,2.4vw,1.8rem)] font-semibold tracking-[-0.02em] max-md:leading-tight"
 								>
 									In production for
 								</h4>
