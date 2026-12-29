@@ -354,6 +354,42 @@ test('work section desktop keeps the role rail', async ({ page }) => {
 	await expect(page.locator('#work .dot-solo')).toBeVisible();
 });
 
+test('my story counts up to the real numbers after a reload partway through', async ({ page }) => {
+	const story = page.locator('.story-wrap');
+	const scrollToProgress = (frac: number) =>
+		story.evaluate((w, f) => {
+			const total = (w as HTMLElement).offsetHeight - window.innerHeight;
+			const top = w.getBoundingClientRect().top + window.scrollY;
+			window.scrollTo({ top: top + f * total, behavior: 'instant' }); // not the page's smooth scroll
+		}, frac);
+
+	for (const size of [
+		{ width: 1440, height: 900 },
+		{ width: 390, height: 844 }
+	]) {
+		await page.setViewportSize(size);
+		await page.goto('/');
+		for (const reloadAt of [0.05, 0.5, 0.8]) {
+			// the numbers are only final before the script takes over, so wait until it has
+			await expect(story.locator('.armed')).toBeVisible();
+			await scrollToProgress(reloadAt);
+			await page.reload();
+			await expect(story.locator('.armed')).toBeVisible();
+			await expect(story).toBeInViewport(); // the browser put the scroll position back
+
+			await scrollToProgress(1);
+			await expect(story.locator('.ms-num > [aria-hidden]:first-child')).toHaveText([
+				'12',
+				'19',
+				'5',
+				'2026'
+			]);
+			// and the row stops with the last milestone on screen, not slid past it
+			await expect(story.locator('.ms').last()).toBeInViewport({ ratio: 1 });
+		}
+	}
+});
+
 test('contact email CTA renders and resume CTA points at the resume page', async ({ page }) => {
 	await page.goto('/');
 
