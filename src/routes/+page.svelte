@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import SpecLine from '$lib/components/SpecLine.svelte';
 	import WorkXGen from '$lib/components/WorkXGen.svelte';
 	import WorkWisely from '$lib/components/WorkWisely.svelte';
@@ -209,7 +210,8 @@
 			const first = cards[0];
 			const last = cards[cards.length - 1];
 			stage = track.parentElement?.clientWidth ?? 0;
-			travel = Math.max(0, track.scrollWidth - stage);
+			// first card centered to last card centered (scrollWidth would count the cards' slide-in)
+			travel = last.offsetLeft - first.offsetLeft;
 			firstW = first.offsetWidth;
 			len = last.offsetLeft + last.offsetWidth - first.offsetLeft;
 			step = cards.length > 1 ? cards[1].offsetLeft - first.offsetLeft : 1;
@@ -281,7 +283,9 @@
 		ro.observe(track);
 		ro.observe(wrap.firstElementChild as Element);
 		ro.observe(document.body);
-		measure();
+		// untracked: when a reload lands inside the section this reads and writes msLit, which would
+		// re-run the effect and leave the numbers stuck where the count starts
+		untrack(measure);
 		window.addEventListener('scroll', onScroll, { passive: true });
 		return () => {
 			ro.disconnect();
