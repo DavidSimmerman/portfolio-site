@@ -16,6 +16,20 @@ test('resume page renders with a working Download PDF button', async ({ page }) 
 	expect(download.suggestedFilename()).toBe('David-Simmerman-Resume.pdf');
 });
 
+test('summary claims the same climb to director as the job dates', async ({ page }) => {
+	await page.goto('/resume');
+	const sheet = page.getByRole('article', { name: 'Resume' });
+
+	// Nov 2020 to Feb 2023 is 2 years 3 months; if a date changes, the wording has to follow
+	const dates = (title: string) =>
+		sheet.locator('.entry-head').filter({ hasText: title }).locator('.dates');
+	await expect(dates('Integrations Developer')).toHaveText(/^Nov 2020 –/);
+	await expect(dates('Director of Frontend Development')).toHaveText(/^Feb 2023 –/);
+	await expect(sheet.locator('.summary')).toContainText(
+		'from developer to director in just over two years'
+	);
+});
+
 test('resume.pdf is served as a real PDF', async ({ request }) => {
 	const res = await request.get('/resume.pdf');
 	expect(res.status()).toBe(200);

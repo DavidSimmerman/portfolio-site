@@ -65,7 +65,7 @@
 			icon: 'people',
 			items: [
 				{ name: 'Integrations architecture', note: 'client data pipelines at XGen' },
-				{ name: 'Team leadership', note: 'dev to director in five years' },
+				{ name: 'Team leadership', note: 'dev to director in just over two years' },
 				{ name: 'Enterprise delivery', note: '' }
 			]
 		}

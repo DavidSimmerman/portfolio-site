@@ -136,11 +136,11 @@
 			d: "Medical issues derailed my college plans, so I took online courses instead. A friend's referral got me in the door at XGen AI, then a startup."
 		},
 		{
-			n: 5,
+			n: 2,
 			u: 'years',
 			from: 0,
 			t: 'Developer to director',
-			d: 'Worked my way up from integrations developer to director, leading the team that built the platform behind AI for brands like Gucci and Sonos.'
+			d: 'Worked my way up from integrations developer to director in just over two years, leading the team that built the platform behind AI for brands like Gucci and Sonos.'
 		},
 		{
 			n: 2026,

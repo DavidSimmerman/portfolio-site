@@ -97,6 +97,28 @@ test('skills section lists all six groups below work', async ({ page }) => {
 	expect(order).toBe(true);
 });
 
+test('climb to director matches the job dates in the story and skills', async ({ page }) => {
+	await page.goto('/');
+
+	// Nov 2020 to Feb 2023, as the work section says
+	const milestone = page.locator('.ms').filter({ hasText: 'Developer to director' });
+	await expect(milestone.locator('.sr-only')).toHaveText('2 years');
+	await expect(milestone).toContainText('director in just over two years');
+	await expect(page.locator('#skills').getByText('Team leadership')).toHaveAttribute(
+		'title',
+		'dev to director in just over two years'
+	);
+
+	// the number people see counts up to the same figure
+	await milestone.scrollIntoViewIfNeeded();
+	await page.evaluate(() => {
+		const wrap = document.querySelector('.story-wrap') as HTMLElement;
+		const top = wrap.getBoundingClientRect().top + window.scrollY;
+		window.scrollTo(0, top + wrap.offsetHeight - window.innerHeight);
+	});
+	await expect(milestone.locator('.ms-num > span').first()).toHaveText('2');
+});
+
 test('accent token is applied from layout.css', async ({ page }) => {
 	await page.goto('/');
 	const accent = await page.evaluate(() =>
