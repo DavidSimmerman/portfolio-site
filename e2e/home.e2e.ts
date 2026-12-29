@@ -35,6 +35,44 @@ test('home page renders hero, sections, and working links', async ({ page }) => 
 		.toBeGreaterThan(0);
 });
 
+test('narrow phones: the whole last name shows, and contact links stay on one line', async ({
+	page
+}) => {
+	await page.goto('/');
+	const line = page.locator('h1 .rise').nth(1);
+	const name = line.locator('.silver');
+
+	for (const width of [280, 320, 344, 360, 390]) {
+		await page.setViewportSize({ width, height: 700 });
+		await expect(page.locator('html')).toHaveClass(/settled/);
+
+		// the name ends inside its own line, so nothing is left over to cut off
+		const spare = await line.evaluate(
+			(el) => el.getBoundingClientRect().right - el.firstElementChild!.getBoundingClientRect().right
+		);
+		expect(spare, `room after the name at ${width}px`).toBeGreaterThanOrEqual(0);
+
+		// ordinary phones keep the full-size name
+		if (width >= 360) await expect(name).toHaveCSS('font-size', '54.4px');
+
+		// each contact link is one line of text, arrow included, and on screen
+		for (const link of await page.locator('#contact .cta').all()) {
+			const box = (await link.boundingBox())!;
+			expect(box.height, `contact link height at ${width}px`).toBeLessThan(30);
+			expect(box.x + box.width).toBeLessThanOrEqual(width);
+		}
+	}
+
+	// a letter that pokes past the line is still painted once the entrance animation ends
+	await line.evaluate((el) => ((el as HTMLElement).style.width = '270px'));
+	await line.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+	const box = (await line.boundingBox())!;
+	const past = { x: box.x + box.width, y: box.y, width: 10, height: box.height };
+	const painted = await page.screenshot({ clip: past });
+	await name.evaluate((el) => (el.style.visibility = 'hidden'));
+	expect(painted.equals(await page.screenshot({ clip: past }))).toBe(false);
+});
+
 test('other-projects gallery shows every project with its links', async ({ page }) => {
 	await page.goto('/');
 
