@@ -137,7 +137,8 @@ html {
 	to {
 		opacity: 1;
 		transform: translateY(0);
-		clip-path: inset(-10% 0 -10% 0);
+		/* room on every side, so a letter that pokes out is never shaved */
+		clip-path: inset(-10%);
 	}
 }
 @keyframes view-in {

@@ -365,8 +365,9 @@
 	class:away={heroAway}
 	class="relative isolate flex min-h-[calc(100svh-var(--nav-h))] flex-col justify-center px-8 py-20 md:px-16"
 >
+	<!-- "Simmerman" is about 5.3x its font size wide; 5.4 leaves room for rounding. Below 358px the size follows the space between the 2rem side paddings -->
 	<h1
-		class="max-w-5xl text-[clamp(3.4rem,9vw,7.5rem)] leading-[0.98] font-semibold tracking-[-0.035em]"
+		class="max-w-5xl text-[clamp(min(3.4rem,(100vw-4rem)/5.4),9vw,7.5rem)] leading-[0.98] font-semibold tracking-[-0.035em]"
 	>
 		<span class="rise block" style="--d: 0"><span class="silver">David</span></span>
 		<span class="rise block" style="--d: 1"><span class="silver">Simmerman</span></span>
@@ -608,7 +609,10 @@
 	>
 		david@simmerman.tech
 	</a>
-	<div class="reveal mt-12 flex items-center gap-8 text-[15px]" style="--vd: 0.16s">
+	<div
+		class="reveal mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-[15px] whitespace-nowrap max-[359px]:gap-x-7"
+		style="--vd: 0.16s"
+	>
 		<a href="https://github.com/DavidSimmerman" target="_blank" rel="noopener" class="cta">
 			GitHub ›
 		</a>
