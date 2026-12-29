@@ -50,6 +50,8 @@
 		}
 	];
 
+	const dates = 'Mar 2026 – present';
+
 	const programs = [
 		{ src: '/logos/houston.svg', alt: 'Houston Cougars' },
 		{ src: '/logos/olemiss.svg', alt: 'Ole Miss Rebels' },
@@ -145,20 +147,26 @@
 					>
 						<span class="silver">Wisely Optimize</span>
 					</h3>
-					<p class="mt-3 text-[14px] leading-[1.5] text-[color:var(--text-3)]">
-						Basketball intelligence for Division 1 programs. Part-time alongside Zoovu — year-round,
-						deep in the sport.
+					<!-- phones: role and dates on one compact line, in place of the row below -->
+					<p class="mt-1.5 text-[13px] leading-[1.4] md:hidden">
+						Basketball Engineer, part-time · <span class="whitespace-nowrap">{dates}</span>
 					</p>
-					<!-- ponytail: hidden on mobile purely for pinned-card height — dates live in the slides -->
+					<p class="mt-3 text-[14px] leading-[1.5] text-[color:var(--text-3)] max-md:mt-2">
+						Basketball intelligence for Division 1 programs.
+						<!-- phones: the line above already says part-time, and the card is short on height -->
+						<span class="max-md:hidden">
+							Part-time alongside Zoovu — year-round, deep in the sport.
+						</span>
+					</p>
 					<div class="mt-4 hidden items-baseline gap-3 md:flex">
 						<span class="dot-solo"></span>
 						<span class="text-[14px] font-medium">Basketball Engineer · part-time</span>
 						<span class="ml-auto text-[12px] whitespace-nowrap text-[color:var(--text-4)]">
-							Mar 2026 – present
+							{dates}
 						</span>
 					</div>
 					<!-- mobile: the rail collapses to tappable dots + the same progress line -->
-					<div class="dots mt-3 md:hidden">
+					<div class="dots mt-1 md:hidden">
 						{#each [...sections.map((s) => s.title), 'Programs on it'] as t, i}
 							<button
 								class="dot-btn"
@@ -191,7 +199,7 @@
 							style="--p: {railFill}; top: {railTop}px; height: {railLen}px"
 						></div>
 					</div>
-					<p class="mt-6">
+					<p class="mt-3 md:mt-6">
 						<a
 							href="https://wiselyoptimize.com"
 							target="_blank"

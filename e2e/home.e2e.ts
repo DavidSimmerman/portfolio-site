@@ -282,6 +282,45 @@ test('work section mobile: pinned scrub, dots indicator, no overlap', async ({ p
 	);
 });
 
+test('work section mobile: every job shows when it was held, and the card still fits', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 375, height: 667 });
+	await page.goto('/');
+
+	const xgen = page.locator('#work .wrap').first();
+	const jobs = [
+		['Integrations Developer', 'Nov 2020 – 2022'],
+		['VP of Integrations', '2022 – Feb 2023'],
+		['Director of Frontend Development', 'Feb 2023 – May 2026'],
+		['Senior Software Engineer · Zoovu', 'May 2026 – present']
+	];
+	for (const [i, [title, dates]] of jobs.entries()) {
+		await xgen.evaluate((w, step) => {
+			const total = (w as HTMLElement).offsetHeight - window.innerHeight;
+			const top = w.getBoundingClientRect().top + window.scrollY;
+			window.scrollTo(0, top + ((step + 0.5) / 5) * total);
+		}, i);
+		const slide = xgen.locator('.slide-card').nth(i);
+		await expect(slide).toHaveClass(/active/);
+		await expect(slide.getByRole('heading', { name: title })).toBeInViewport({ ratio: 1 });
+		await expect(slide.getByText(dates, { exact: true })).toBeInViewport({ ratio: 1 });
+	}
+
+	// the dates must not push the pinned card past the screen
+	const overflow = await xgen
+		.locator('.pin')
+		.evaluate((pin) => pin.scrollHeight - pin.clientHeight);
+	expect(overflow).toBe(0);
+
+	// Wisely is one job, so its role and dates sit under the company name
+	const wisely = page.locator('#work .wrap').nth(1);
+	await wisely.scrollIntoViewIfNeeded();
+	await expect(
+		wisely.getByText('Basketball Engineer, part-time · Mar 2026 – present')
+	).toBeVisible();
+});
+
 test('work section desktop keeps the role rail', async ({ page }) => {
 	await page.goto('/');
 	const wrap = page.locator('#work .wrap').first();
