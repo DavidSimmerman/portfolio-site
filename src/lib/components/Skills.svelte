@@ -72,38 +72,62 @@
 	];
 
 	let wrapEl: HTMLElement | undefined = $state();
+	let cueEl: HTMLElement | undefined = $state();
+	let sceneEl: HTMLElement | undefined = $state();
 	let shown = $state(false);
+	// the stack is on screen; beside tall rows that can be well after the rows show
+	let stackIn = $state(false);
 	// only collapse-before-animate once JS is running; no-JS/hydration-fail shows it open
 	let armed = $state(false);
 	// group under the pointer: its layer lifts and its row lights, the rest dim
 	let hot = $state(-1);
 
 	$effect(() => {
-		if (!wrapEl) return;
+		if (!wrapEl || !cueEl || !sceneEl) return;
 		// reduced motion or no IO support → show everything immediately
 		if (
 			typeof IntersectionObserver === 'undefined' ||
 			window.matchMedia('(prefers-reduced-motion: reduce)').matches
 		) {
-			shown = true;
+			shown = stackIn = true;
 			return;
 		}
 		armed = true;
-		// the stack pulls apart each time it scrolls in
-		return inView(
-			wrapEl,
-			() => (shown = true),
-			() => (shown = false),
-			0.3
-		);
+		// plays each time it scrolls in: the rows once the cue is on screen, the stack once it is
+		// too. Both reset together, when the whole block is off screen.
+		const stops = [
+			inView(
+				cueEl,
+				() => (shown = true),
+				() => {},
+				0,
+				0
+			),
+			inView(
+				sceneEl,
+				() => (stackIn = true),
+				() => {},
+				0,
+				0
+			),
+			inView(
+				wrapEl,
+				() => {},
+				() => (shown = stackIn = false),
+				0,
+				0
+			)
+		];
+		return () => stops.forEach((stop) => stop());
 	});
 </script>
 
 <!-- the groups as layers of one stack that pull apart as it scrolls in; every layer is
      the same size, so no group outranks another -->
 <div bind:this={wrapEl} class="wrap" class:anim-ready={armed} class:shown>
-	<div class="scene-box" aria-hidden="true">
-		<div class="scene">
+	<div bind:this={cueEl} class="cue" aria-hidden="true"></div>
+	<div class="scene-box" class:open={shown && stackIn} aria-hidden="true">
+		<div bind:this={sceneEl} class="scene">
 			{#each groups as g, i}
 				<div
 					class="slab"
@@ -148,6 +172,7 @@
 
 <style>
 	.wrap {
+		position: relative;
 		display: grid;
 		gap: 1.75rem;
 		align-items: center;
@@ -157,6 +182,20 @@
 			grid-template-columns: minmax(0, 420px) auto;
 			justify-content: center;
 			gap: 2.5rem;
+		}
+	}
+
+	/* its top edge coming on screen starts the entrance: 30% of the way down the block, or
+	   sooner where that is more than a short screen can show */
+	.cue {
+		position: absolute;
+		inset: min(30%, 50svh) 0 0;
+		pointer-events: none;
+	}
+	/* stacked on phones: never before the stack above the rows has room to open on screen */
+	@media (max-width: 767px) {
+		.cue {
+			top: max(360px, min(30%, 75svh));
 		}
 	}
 
@@ -196,7 +235,7 @@
 		}
 	}
 	/* collapsed until it scrolls in — only once JS has armed it */
-	.anim-ready:not(.shown) .slab {
+	.anim-ready .scene-box:not(.open) .slab {
 		--gap: 10px;
 	}
 	.slab.hot {

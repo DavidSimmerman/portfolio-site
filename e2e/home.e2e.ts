@@ -135,6 +135,81 @@ test('skills section lists all six groups below work', async ({ page }) => {
 	expect(order).toBe(true);
 });
 
+for (const [width, height] of [
+	[667, 375],
+	[844, 340],
+	[568, 320]
+]) {
+	test(`skills appear on a phone held sideways, ${width}x${height}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await page.goto('/');
+
+		const rows = page.locator('#skills .row');
+		await expect(rows).toHaveCount(6);
+		// the rows fade out once the script takes over, so wait until the last one has
+		await expect(rows.last()).toHaveCSS('opacity', '0');
+
+		for (const row of await rows.all()) {
+			await row.scrollIntoViewIfNeeded();
+			await expect(row).toHaveCSS('opacity', '1');
+		}
+	});
+
+	test(`skills appear when the menu jumps there, ${width}x${height}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await page.goto('/#skills');
+		await expect(page.locator('#skills .wrap')).toHaveClass(/anim-ready/);
+		await page.waitForTimeout(1000); // the rows take a moment to fade out once hidden
+
+		// any row already on screen can be read (stacked, the rows start further down)
+		for (const row of await page.locator('#skills .row').all()) {
+			const top = await row.evaluate((el) => el.getBoundingClientRect().top);
+			if (top < height) await expect(row).toHaveCSS('opacity', '1');
+		}
+	});
+}
+
+for (const [width, height] of [
+	[390, 844],
+	[390, 664],
+	[320, 568],
+	[667, 375],
+	[568, 320],
+	[844, 340],
+	[1440, 900]
+]) {
+	test(`the skills stack opens on screen, not below it, ${width}x${height}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await page.goto('/');
+		await expect(page.locator('#skills .row').last()).toHaveCSS('opacity', '0');
+
+		// scroll down in small steps until the layers start to part
+		const at = await page.evaluate(async () => {
+			const block = document.querySelector('#skills .wrap')!;
+			const scene = block.querySelector('.scene')!;
+			const gap = () => getComputedStyle(block.querySelector('.slab')!).getPropertyValue('--gap');
+			const closed = gap();
+			const top = block.getBoundingClientRect().top + window.scrollY - window.innerHeight;
+			for (let y = 0; y < block.clientHeight; y += 10) {
+				window.scrollTo({ top: top + y, behavior: 'instant' });
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+				if (gap() !== closed) {
+					const box = scene.getBoundingClientRect();
+					return { top: box.top, bottom: box.bottom };
+				}
+			}
+			return null;
+		});
+		expect(at, 'the stack opens').not.toBeNull();
+		expect(at!.top).toBeLessThanOrEqual(height);
+		// stacked above the rows, all of it is in view, clear of the nav
+		if (width < 768) {
+			expect(at!.top).toBeGreaterThan(57);
+			expect(at!.bottom).toBeLessThanOrEqual(height);
+		}
+	});
+}
+
 test('climb to director matches the job dates in the story and skills', async ({ page }) => {
 	await page.goto('/');
 
